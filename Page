@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>AA Seat Map Redirect</title>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 16px; }
+    label { display:block; margin-top: 12px; font-weight: 600; }
+    input { width: 100%; padding: 10px; margin-top: 6px; font-size: 16px; }
+    button { margin-top: 18px; padding: 12px 14px; font-size: 16px; cursor: pointer; }
+    .hint { color: #555; font-size: 14px; margin-top: 6px; }
+    .error { color: #b00020; margin-top: 12px; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <h1>AA Seat Map Redirect</h1>
+
+  <label for="flight">Flight number (AA)</label>
+  <input id="flight" inputmode="numeric" placeholder="e.g., 306" />
+
+  <label for="date">Departure date</label>
+  <input id="date" type="date" />
+
+  <label for="origin">Origin airport (IATA)</label>
+  <input id="origin" maxlength="3" placeholder="e.g., JFK" />
+
+  <label for="dest">Destination airport (IATA)</label>
+  <input id="dest" maxlength="3" placeholder="e.g., LAX" />
+
+  <label for="aircraft">Aircraft code</label>
+  <input id="aircraft" placeholder="e.g., 32B, 738, 77W" />
+  <div class="hint">This must match AA’s aircraft designation used in the seat-map URL.</div>
+
+  <button id="go">Get seat map</button>
+  <div id="err" class="error" role="alert"></div>
+
+  <script>
+    function pad2(n) { return String(n).padStart(2, "0"); }
+
+    function buildSeatMapUrl({ flightNumber, month, day, origin, destination, aircraft }) {
+      const params = new URLSearchParams({
+        flightNumber,
+        departureMonth: String(month), // AA accepts 1–2 digits
+        departureDay: String(day),     // AA accepts 1–2 digits
+        originAirport: origin,
+        destinationAirport: destination,
+        aircraft
+      });
+      return `https://www.aa.com/seats/view?${params.toString()}`;
+    }
+
+    function validate() {
+      const errEl = document.getElementById("err");
+      errEl.textContent = "";
+
+      const flight = document.getElementById("flight").value.trim();
+      const dateStr = document.getElementById("date").value;
+      const origin = document.getElementById("origin").value.trim().toUpperCase();
+      const dest = document.getElementById("dest").value.trim().toUpperCase();
+      const aircraft = document.getElementById("aircraft").value.trim();
+
+      if (!/^\d{1,4}$/.test(flight)) return "Flight number must be 1–4 digits (e.g., 306).";
+      if (!dateStr) return "Please pick a departure date.";
+      if (!/^[A-Z]{3}$/.test(origin)) return "Origin must be a 3-letter airport code (e.g., JFK).";
+      if (!/^[A-Z]{3}$/.test(dest)) return "Destination must be a 3-letter airport code (e.g., LAX).";
+      if (!aircraft) return "Please enter an aircraft code (e.g., 32B, 738).";
+
+      const d = new Date(dateStr + "T00:00:00");
+      const month = d.getMonth() + 1;
+      const day = d.getDate();
+
+      return { flight, month, day, origin, dest, aircraft };
+    }
+
+    document.getElementById("go").addEventListener("click", () => {
+      const v = validate();
+      if (typeof v === "string") {
+        document.getElementById("err").textContent = v;
+        return;
+      }
+      const url = buildSeatMapUrl({
+        flightNumber: v.flight,
+        month: v.month,
+        day: v.day,
+        origin: v.origin,
+        destination: v.dest,
+        aircraft: v.aircraft
+      });
+
+      // Redirect the user to AA seat map
+      window.location.assign(url);
+    });
+  </script>
+</body>
+</html>
